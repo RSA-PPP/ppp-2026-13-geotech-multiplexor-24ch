@@ -18,8 +18,44 @@
 #define ESCALA_DEFORMACION   193.70f   // Cuentas por gramo (193.70 LSB/g)
 #define ESCALA_TEMPERATURA   1.0f      // Cuentas por cada °C
 
+// Selección de resistencia interna en placa puente_reles:
+//   SENSOR_TIPO_1 → K5=0 (R2 ≈ 40 Ω)
+//   SENSOR_TIPO_2 → K5=1 (R3 ≈ 90.7 Ω)
+#define TIPO_SENSOR_ACTIVO   SENSOR_TIPO_2
+
 DriverHX711       hx711(PIN_HX711_DOUT, PIN_HX711_SCK);
 ControladorReles  reles;
+
+static int32_t offsetDeformacion = 0;
+static int32_t offsetTemperatura = 0;
+
+static void imprimirResultado(const char* etiqueta, const char* unidad,
+                              int32_t raw, int32_t offset, float escala) {
+    Serial.print("  ");
+    Serial.print(etiqueta);
+    Serial.print(" : ");
+    if (raw == INT32_MIN) {
+        Serial.println("ERROR de lectura");
+        return;
+    }
+    if (raw == 8388607 || raw == -8388608) {
+        Serial.print(raw == 8388607 ? "[SATURADO +] " : "[SATURADO -] ");
+        Serial.print("(RAW: ");
+        Serial.print(raw);
+        Serial.println(")");
+        return;
+    }
+    int32_t cuentas = raw - offset;
+    float valor = (float)cuentas / escala;
+    Serial.print(valor, 2);
+    Serial.print(" ");
+    Serial.print(unidad);
+    Serial.print(" | Cuentas netas: ");
+    Serial.print(cuentas);
+    Serial.print(" | (RAW: ");
+    Serial.print(raw);
+    Serial.println(")");
+}
 
 void setup() {
     Serial.begin(115200);
@@ -45,10 +81,17 @@ void setup() {
         }
     }
 
-    // 3. Tarar / calibrar offset en reposo
-    Serial.println("[SETUP] Calculando tara de offset inicial...");
-    reles.iniciarMedicionDeformacion(SENSOR_TIPO_1);
+    // 3. Tarar / calibrar offset independiente para cada modo en reposo
+    Serial.println("[SETUP] Calculando tara de Deformación...");
+    reles.iniciarMedicionDeformacion(TIPO_SENSOR_ACTIVO);
     hx711.tarar(15);
+    offsetDeformacion = hx711.getOffset();
+    reles.detenerMedicion();
+
+    Serial.println("[SETUP] Calculando tara de Temperatura...");
+    reles.iniciarMedicionTemperatura(TIPO_SENSOR_ACTIVO);
+    hx711.tarar(15);
+    offsetTemperatura = hx711.getOffset();
     reles.detenerMedicion();
 
     Serial.println("[SETUP] Inicialización completada. Iniciando ciclo...\n");
@@ -63,65 +106,27 @@ void loop() {
     Serial.println(" ==============================");
 
     // -------------------------------------------------------------
-    // 1. Medición de Deformación Mecánica (Modo 00)
+    // 1. Medición de Deformación Mecánica (Modo 11)
     // -------------------------------------------------------------
     Serial.println(">>> Modo DEFORMACION (µε)");
-    reles.iniciarMedicionDeformacion(SENSOR_TIPO_1);
-
-    // Adquisición por mediana (descarta 2 transitorios iniciales y toma 5 muestras)
+    reles.iniciarMedicionDeformacion(TIPO_SENSOR_ACTIVO);
     int32_t rawDeformacion = hx711.leerMediana(5, 2);
-    int32_t cuentasDeformacion = (rawDeformacion != INT32_MIN) 
-                                 ? (rawDeformacion - hx711.getOffset()) 
-                                 : INT32_MIN;
-    float valorDeformacion = (cuentasDeformacion != INT32_MIN)
-                             ? ((float)cuentasDeformacion / ESCALA_DEFORMACION)
-                             : NAN;
-
     reles.detenerMedicion();
 
     // -------------------------------------------------------------
-    // 2. Medición de Temperatura Interna (Modo 11)
+    // 2. Medición de Temperatura Interna (Modo 00)
     // -------------------------------------------------------------
     Serial.println(">>> Modo TEMPERATURA (°C)");
-    reles.iniciarMedicionTemperatura(SENSOR_TIPO_1);
-
+    reles.iniciarMedicionTemperatura(TIPO_SENSOR_ACTIVO);
     int32_t rawTemperatura = hx711.leerMediana(5, 2);
-    int32_t cuentasTemperatura = (rawTemperatura != INT32_MIN) 
-                                 ? (rawTemperatura - hx711.getOffset()) 
-                                 : INT32_MIN;
-    float valorTemperatura = (cuentasTemperatura != INT32_MIN)
-                             ? ((float)cuentasTemperatura / ESCALA_TEMPERATURA)
-                             : NAN;
-
     reles.detenerMedicion();
 
     // -------------------------------------------------------------
     // 3. Reporte de Datos
     // -------------------------------------------------------------
     Serial.println("--- Resultados ---");
-    if (cuentasDeformacion != INT32_MIN) {
-        Serial.print("  Deformacion : ");
-        Serial.print(valorDeformacion, 2);
-        Serial.print(" µε | Cuentas netas: ");
-        Serial.print(cuentasDeformacion);
-        Serial.print(" | (RAW: ");
-        Serial.print(rawDeformacion);
-        Serial.println(")");
-    } else {
-        Serial.println("  Deformacion : ERROR de lectura");
-    }
-
-    if (cuentasTemperatura != INT32_MIN) {
-        Serial.print("  Temperatura : ");
-        Serial.print(valorTemperatura, 2);
-        Serial.print(" °C | Cuentas netas: ");
-        Serial.print(cuentasTemperatura);
-        Serial.print(" | (RAW: ");
-        Serial.print(rawTemperatura);
-        Serial.println(")");
-    } else {
-        Serial.println("  Temperatura : ERROR de lectura");
-    }
+    imprimirResultado("Deformacion", "µε", rawDeformacion, offsetDeformacion, ESCALA_DEFORMACION);
+    imprimirResultado("Temperatura", "°C", rawTemperatura, offsetTemperatura, ESCALA_TEMPERATURA);
     Serial.println("-------------------\n");
 
     delay(3000);

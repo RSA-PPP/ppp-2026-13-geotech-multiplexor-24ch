@@ -6,7 +6,7 @@
 #include "ControladorReles.h"
 
 ControladorReles::ControladorReles()
-    : _modoActual(MODO_DEFORMACION),
+    : _modoActual(MODO_TEMPERATURA),
       _tipoSensorActual(SENSOR_TIPO_1) {
 
     pinMode(RELE_HABILITACION, OUTPUT);
@@ -41,13 +41,13 @@ void ControladorReles::_setTipoSensor(TipoSensor tipo) {
 
 void ControladorReles::_setModo(ModoMedicion modo) {
     if (modo == MODO_DEFORMACION) {
-        // En hardware físico: RELE 3 = 0, RELE 4 = 0 (contactos NC activos para el puente)
-        digitalWrite(RELE_MODO_BIT1, LOW);
-        digitalWrite(RELE_MODO_BIT0, LOW);
-    } else {
-        // RELE 3 = 1, RELE 4 = 1
+        // Según esquemático puente.kicad_sch: RELE 3 = 1, RELE 4 = 1 (Relación de R con R2/R3)
         digitalWrite(RELE_MODO_BIT1, HIGH);
         digitalWrite(RELE_MODO_BIT0, HIGH);
+    } else {
+        // RELE 3 = 0, RELE 4 = 0 (Temperatura: PUENTE_C = V_exc, PUENTE_D = IN-)
+        digitalWrite(RELE_MODO_BIT1, LOW);
+        digitalWrite(RELE_MODO_BIT0, LOW);
     }
     _modoActual = modo;
 }
@@ -56,7 +56,7 @@ void ControladorReles::estadoSeguro() {
     _deshabilitarMedicion();
     _desenergizarPuente();
     _setTipoSensor(SENSOR_TIPO_1);
-    _setModo(MODO_DEFORMACION);
+    _setModo(MODO_TEMPERATURA);
 
     Serial.println("[RELES] Estado seguro configurado.");
 }

@@ -27,8 +27,8 @@
 #define DEAD_TIME_MS        20
 
 enum ModoMedicion {
-    MODO_DEFORMACION  = 0,   // GPIO17=0, GPIO16=0 → Deformación µε (contactos puente activos)
-    MODO_TEMPERATURA  = 1    // GPIO17=1, GPIO16=1 → Temperatura °C
+    MODO_TEMPERATURA  = 0,   // GPIO17=0, GPIO16=0 (K4=0, K3=0) → Temperatura °C
+    MODO_DEFORMACION  = 1    // GPIO17=1, GPIO16=1 (K4=1, K3=1) → Deformación µε (Relación de R con R2/R3)
 };
 
 enum TipoSensor {
