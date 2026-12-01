@@ -7061,6 +7061,16 @@
 		)
 		(uuid "b3c17824-5a6d-4e57-a746-b1271b58691c")
 	)
+	(text "Se pone los valores correctos de R7,R5,R2 y R3\n"
+		(exclude_from_sim no)
+		(at 377.952 138.684 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "fac199f4-80d0-4db4-aff0-a113188a0512")
+	)
 	(text "RELE 5: \nTIPO DE SENSOR\n0  Valor 1\n1  Valor 2\n\n"
 		(exclude_from_sim no)
 		(at 269.748 208.534 0)
@@ -14558,7 +14568,7 @@
 				)
 			)
 		)
-		(property "Value" "val_2"
+		(property "Value" "91"
 			(at 381.508 173.99 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16219,7 +16229,7 @@
 				)
 			)
 		)
-		(property "Value" "12K"
+		(property "Value" "100"
 			(at 375.92 146.558 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16893,7 +16903,7 @@
 				)
 			)
 		)
-		(property "Value" "val_1"
+		(property "Value" "40"
 			(at 369.824 173.99 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19644,7 +19654,7 @@
 				)
 			)
 		)
-		(property "Value" "12K"
+		(property "Value" "100"
 			(at 375.92 157.734 90)
 			(show_name no)
 			(do_not_autoplace no)
